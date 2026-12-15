@@ -1,4 +1,4 @@
-import type { Listing } from '@/data/types';
+import type { Listing, Order } from '@/data/types';
 import { daysFromToday } from './format';
 
 /** listing id → quantity */
@@ -76,4 +76,54 @@ export function orderWhatsAppText(opts: {
   const first = opts.bakerName.split(' ')[0];
   const items = opts.lines.map((l) => `${l.quantity} × ${l.title}`).join('\n');
   return `היי ${first}, הזמנתי דרך שוקי:\n${items}\nאיסוף: ${opts.pickupLabel} ב-${opts.pickupTime}\nסה״כ ₪${opts.total}\n${opts.buyerName}`;
+}
+
+// -----------------------------------------------------------------------------
+// The baker's side
+// -----------------------------------------------------------------------------
+
+export type BakeLine = { key: string; title: string; unit: string | null; quantity: number };
+
+/** "How much to bake" for a set of orders: quantities per item, cancelled orders left out. */
+export function bakeTotals(orders: Order[]): BakeLine[] {
+  const lines = new Map<string, BakeLine>();
+  for (const o of orders) {
+    if (o.status === 'cancelled') continue;
+    for (const i of o.items) {
+      const key = i.listingId ?? i.title;
+      const line = lines.get(key) ?? { key, title: i.title, unit: i.unit, quantity: 0 };
+      line.quantity += i.quantity;
+      lines.set(key, line);
+    }
+  }
+  return [...lines.values()].sort((a, b) => b.quantity - a.quantity);
+}
+
+export type DaySummary = { orders: number; total: number; paid: number; unpaid: number };
+
+export function daySummary(orders: Order[]): DaySummary {
+  const live = orders.filter((o) => o.status !== 'cancelled');
+  const total = live.reduce((n, o) => n + o.total, 0);
+  const paid = live.filter((o) => o.paid).reduce((n, o) => n + o.total, 0);
+  return { orders: live.length, total, paid, unpaid: total - paid };
+}
+
+/** Days that have orders, in order, plus today (so the tab always opens somewhere sensible). */
+export function orderDays(orders: Order[], today: string): string[] {
+  return [...new Set([today, ...orders.map((o) => o.pickupDate)])].sort();
+}
+
+/** Which day the orders tab opens on: today if it has orders, else the next day that does. */
+export function defaultOrderDay(orders: Order[], today: string): string {
+  const upcoming = orders
+    .filter((o) => o.status !== 'cancelled' && o.pickupDate >= today)
+    .map((o) => o.pickupDate)
+    .sort();
+  return upcoming[0] ?? today;
+}
+
+export function ordersOn(orders: Order[], date: string): Order[] {
+  return orders
+    .filter((o) => o.pickupDate === date)
+    .sort((a, b) => (a.status === 'cancelled' ? 1 : 0) - (b.status === 'cancelled' ? 1 : 0) || a.pickupTime.localeCompare(b.pickupTime));
 }

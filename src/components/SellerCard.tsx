@@ -5,7 +5,6 @@ import type { Seller } from '@/data/types';
 import { formatDistance, formatRating } from '@/lib/format';
 import { border, colors, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
-import { Pill } from './Pill';
 
 /** "האופה" card on the product page: avatar, name, level, rating, trades and rounded distance. */
 export function SellerCard({ seller, isMine }: { seller: Seller; isMine?: boolean }) {
@@ -25,7 +24,6 @@ export function SellerCard({ seller, isMine }: { seller: Seller; isMine?: boolea
           <AppText variant="bodyMedium" numberOfLines={1} style={styles.shrink}>
             {seller.name}
           </AppText>
-          <Pill size="sm" tone="honey" label={`רמה ${seller.level}`} />
         </View>
         <View style={styles.ratingRow}>
           {seller.rating !== null ? <Star size={13} color={colors.honey} fill={colors.honey} /> : null}

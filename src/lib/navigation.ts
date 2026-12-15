@@ -14,7 +14,7 @@ export function goBack(router: typeof Router, fallback: Href) {
  * root stack, so replacing swaps the whole onboarding stack out of history.
  */
 export function finishOnboarding(router: typeof Router) {
-  router.replace('/home');
+  router.replace('/orders');
 }
 
 /** Back to the welcome screen with a clean history (after signing out or deleting the account). */

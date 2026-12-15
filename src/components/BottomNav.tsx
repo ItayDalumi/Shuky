@@ -1,21 +1,21 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Heart, House, Plus, Search, User, type LucideIcon } from 'lucide-react-native';
+import { CakeSlice, ClipboardList, Link2, Plus, Settings, type LucideIcon } from 'lucide-react-native';
 
 import { border, colors, spacing } from '@/theme';
 import { AppText } from './AppText';
 
-export type TabKey = 'home' | 'search' | 'saved' | 'profile';
+export type TabKey = 'orders' | 'products' | 'link' | 'settings';
 
 type TabItem = { key: TabKey; label: string; Icon: LucideIcon };
 
-/** Right to left: בית, חיפוש, [+], שמורים, פרופיל */
+/** Right to left: הזמנות, מוצרים, [+], הלינק שלי, הגדרות */
 const START_TABS: TabItem[] = [
-  { key: 'home', label: 'בית', Icon: House },
-  { key: 'search', label: 'חיפוש', Icon: Search },
+  { key: 'orders', label: 'הזמנות', Icon: ClipboardList },
+  { key: 'products', label: 'מוצרים', Icon: CakeSlice },
 ];
 const END_TABS: TabItem[] = [
-  { key: 'saved', label: 'שמורים', Icon: Heart },
-  { key: 'profile', label: 'פרופיל', Icon: User },
+  { key: 'link', label: 'הלינק שלי', Icon: Link2 },
+  { key: 'settings', label: 'הגדרות', Icon: Settings },
 ];
 
 export type BottomNavProps = {
@@ -44,7 +44,7 @@ export function BottomNav({ active, onTabPress, onAddPress, bottomInset = 0 }: B
             size={22}
             color={color}
             strokeWidth={isActive ? 2.25 : 1.75}
-            fill={isActive && key === 'saved' ? colors.cherryLight : 'none'}
+            fill="none"
           />
         </View>
         <AppText variant="tab" weight={isActive ? 'medium' : 'regular'} color={color} center>

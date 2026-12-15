@@ -531,9 +531,14 @@ function Done({
 
       <View style={styles.card}>
         {lines.map(({ listing, quantity }) => (
-          <AppText key={listing.id} variant="body">
-            {`${quantity} × ${listing.title}`}
-          </AppText>
+          <View key={listing.id} style={styles.line}>
+            <AppText variant="bodyMedium" color={colors.cherry} style={styles.qty}>
+              {ltr(`${quantity} ×`)}
+            </AppText>
+            <AppText variant="body" style={styles.lineTitle}>
+              {listing.title}
+            </AppText>
+          </View>
         ))}
         <View style={[styles.line, styles.totalLine]}>
           <AppText variant="bodyMedium">{`איסוף: ${pickup}, ${placed.time}`}</AppText>
@@ -645,6 +650,7 @@ const styles = StyleSheet.create({
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   lineTitle: { flex: 1 },
+  qty: { minWidth: 32 },
   linePrice: { minWidth: 56 },
   totalLine: {
     justifyContent: 'space-between',

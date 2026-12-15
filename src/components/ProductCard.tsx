@@ -86,7 +86,6 @@ export function ProductCard({ listing, seller, isMine, onPress }: ProductCardPro
                   {formatRating(seller.rating)}
                 </AppText>
               </View>
-              <Pill size="sm" tone="honey" label={`רמה ${seller.level}`} />
             </View>
           ) : null}
         </View>

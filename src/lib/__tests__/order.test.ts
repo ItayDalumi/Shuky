@@ -59,3 +59,35 @@ it('WhatsApp follow-up text', () => {
     }),
   ).toBe('היי מיכל, הזמנתי דרך שוקי:\n2 × עוגיות\nאיסוף: מחר · 16/12 ב-17:30\nסה״כ ₪50\nנועה');
 });
+
+describe('the baker side', () => {
+  const { bakeTotals, daySummary, defaultOrderDay, ordersOn } = jest.requireActual('../order') as typeof import('../order');
+  const base = { buyerPhone: '050-000-0000', note: null, createdAt: '', status: 'new' as const };
+  const orders = [
+    { ...base, id: 'a', buyerName: 'א', pickupDate: '2026-12-16', pickupTime: '18:00', total: 90, paid: true,
+      items: [{ listingId: 'cake', title: 'עוגה', unit: null, unitPrice: 45, quantity: 2 }] },
+    { ...base, id: 'b', buyerName: 'ב', pickupDate: '2026-12-16', pickupTime: '09:00', total: 70, paid: false,
+      items: [{ listingId: 'cake', title: 'עוגה', unit: null, unitPrice: 45, quantity: 1 },
+              { listingId: 'cookies', title: 'עוגיות', unit: 'קופסה', unitPrice: 25, quantity: 1 }] },
+    { ...base, id: 'c', buyerName: 'ג', pickupDate: '2026-12-16', pickupTime: '08:00', total: 45, paid: false, status: 'cancelled' as const,
+      items: [{ listingId: 'cake', title: 'עוגה', unit: null, unitPrice: 45, quantity: 1 }] },
+    { ...base, id: 'd', buyerName: 'ד', pickupDate: '2026-12-18', pickupTime: '10:00', total: 25, paid: false,
+      items: [{ listingId: 'cookies', title: 'עוגיות', unit: 'קופסה', unitPrice: 25, quantity: 1 }] },
+  ];
+
+  it('how much to bake: per item, cancelled orders left out', () => {
+    const day = orders.filter((o) => o.pickupDate === '2026-12-16');
+    expect(bakeTotals(day).map((l) => [l.title, l.quantity])).toEqual([['עוגה', 3], ['עוגיות', 1]]);
+  });
+  it('day summary: orders, total, paid and unpaid', () => {
+    expect(daySummary(orders.filter((o) => o.pickupDate === '2026-12-16'))).toEqual({ orders: 2, total: 160, paid: 90, unpaid: 70 });
+  });
+  it('opens on the next day with orders', () => {
+    expect(defaultOrderDay(orders, '2026-12-15')).toBe('2026-12-16');
+    expect(defaultOrderDay(orders, '2026-12-17')).toBe('2026-12-18');
+    expect(defaultOrderDay(orders, '2026-12-20')).toBe('2026-12-20');
+  });
+  it('a day\'s orders by pickup time, cancelled last', () => {
+    expect(ordersOn(orders, '2026-12-16').map((o) => o.id)).toEqual(['b', 'a', 'c']);
+  });
+});

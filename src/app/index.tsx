@@ -18,7 +18,7 @@ export default function Index() {
     );
   }
   if (authStatus === 'offline') return <OfflineScreen onRetry={retryConnection} />;
-  if (authStatus === 'ready') return <Redirect href="/home" />;
+  if (authStatus === 'ready') return <Redirect href="/orders" />;
   if (authStatus === 'needsProfile') return <Redirect href="/name" />;
   return <Redirect href="/welcome" />;
 }

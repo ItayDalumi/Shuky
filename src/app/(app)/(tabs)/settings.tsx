@@ -22,7 +22,7 @@ import {
   ShieldAlert,
 } from 'lucide-react-native';
 
-import { AppText, Input, Screen, ScreenHeader } from '@/components';
+import { AppText, Input, Screen } from '@/components';
 import type { NotificationPrefs } from '@/data/types';
 import { confirmAction } from '@/lib/confirm';
 import { errorMessage } from '@/lib/api';
@@ -36,8 +36,8 @@ import { border, colors, radius, spacing } from '@/theme';
 
 const NOTIFICATION_ROWS: { key: keyof NotificationPrefs; icon: LucideIcon; label: string; hint: string }[] = [
   { key: 'newListings', icon: CakeSlice, label: 'מאפים חדשים בשכונה', hint: 'כשאופה מהשכונה מפרסם/ת מאפה חדש' },
-  { key: 'orders', icon: Bell, label: 'הזמנות ועסקאות', hint: 'אישורי עסקה ותזכורות להזמנות מראש' },
-  { key: 'ratings', icon: Star, label: 'דירוגים ורמות', hint: 'כשמדרגים אותך או כשעולים רמה' },
+  { key: 'orders', icon: Bell, label: 'הזמנות חדשות', hint: 'כל הזמנה חדשה מהלינק שלך' },
+  { key: 'ratings', icon: Star, label: 'דירוגים', hint: 'כשמישהו מדרג אותך' },
 ];
 
 /** הגדרות. In live mode the name, sign out and delete account go to Supabase; toggles are still local (Phase 3). */
@@ -139,10 +139,12 @@ export default function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <ScreenHeader title="הגדרות" fallback="/profile" />
+          <AppText variant="heading" accessibilityRole="header">
+            הגדרות
+          </AppText>
           {error ? (
             <AppText variant="small" color={colors.cherryDark}>
               {error}
