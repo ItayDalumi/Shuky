@@ -282,6 +282,10 @@ The site is a static export served by Cloudflare Workers static assets. `wrangle
 4. Deploy. The site is at `https://shuky.<your-subdomain>.workers.dev`, and every push to `main`
    redeploys. Store links use the site's own address.
 
+Check a deploy: Cloudflare → **Workers & Pages → shuky → Deployments** lists one build per push to
+`main`, with the commit message. Build variables live in **Settings → Builds → Build variables and
+secrets**; the **Variables and secrets** section at the top is for runtime and the build doesn't see it.
+
 The same site is also the baker's dashboard (sign in at `/`), so a pilot needs no app store.
 Link previews in WhatsApp use `public/og-image.png`.
 
