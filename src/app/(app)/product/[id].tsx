@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, CalendarClock, Flag, Flame, Handshake, Heart, PackageSearch } from 'lucide-react-native';
+import { ArrowRight, CalendarClock, Flag, Flame, Heart, PackageSearch } from 'lucide-react-native';
 
 import {
   AppText,
@@ -20,7 +20,6 @@ import type { ReportReason } from '@/data/types';
 import { errorMessage } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { availabilityLabel, formatPriceLine, noticeLabel } from '@/lib/format';
-import { XP_PER_TRADE } from '@/lib/levels';
 import { goBack } from '@/lib/navigation';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { useAppStore } from '@/store/AppStore';
@@ -35,8 +34,6 @@ export default function ProductScreen() {
     isSaved,
     toggleSaved,
     user,
-    openTradeFor,
-    markBought,
     deleteListing,
     getWhatsapp,
     reportListing,
@@ -85,8 +82,6 @@ export default function ProductScreen() {
       );
     });
 
-  const openTrade = openTradeFor(listing.id);
-
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -98,19 +93,6 @@ export default function ProductScreen() {
       setBusy(false);
     }
   };
-
-  // Buyer marks the purchase; the seller confirms; then both get XP (enforced by the server).
-  const onBought = () =>
-    confirmAction({
-      title: 'קנית את זה?',
-      message: `נבקש מ${firstName} לאשר. ברגע ששניכם מאשרים, כל אחד מקבל ${XP_PER_TRADE} נקודות.`,
-      confirmLabel: 'כן, קניתי',
-      onConfirm: () =>
-        run(async () => {
-          const tradeId = await markBought(listing.id);
-          router.push(`/trade/${tradeId}`);
-        }),
-    });
 
   const onAction = (action: 'report' | 'block') => {
     if (action === 'report') {
@@ -267,24 +249,7 @@ export default function ProductScreen() {
               onPress={order}
               accessibilityLabel={`הזמנה מ${seller.name} בוואטסאפ`}
             />
-            {openTrade ? (
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => router.push(`/trade/${openTrade.id}`)}
-                style={styles.tradeStatus}
-              >
-                <Handshake size={16} color={colors.honeyDark} />
-                <AppText variant="captionMedium" color={colors.honeyDark}>
-                  {openTrade.iConfirmed ? `סימנת שקנית · מחכים לאישור של ${firstName}` : `${firstName} מחכה לאישור שלך`}
-                </AppText>
-              </Pressable>
-            ) : (
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={onBought} disabled={busy}>
-                <AppText variant="caption" color={colors.muted} center style={styles.doneLink}>
-                  {`קניתי את זה · סמנו עסקה וקבלו ${XP_PER_TRADE} נקודות`}
-                </AppText>
-              </Pressable>
-            )}
+            {/* Points and two-sided deal confirmation are paused while the order link is piloted. */}
           </>
         )}
       </View>
@@ -358,18 +323,8 @@ const styles = StyleSheet.create({
   },
   dietary: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   dietaryPill: { borderWidth: border.hairline, borderColor: colors.line },
-  doneLink: { textDecorationLine: 'underline' },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
-  tradeStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    backgroundColor: colors.honeyLight,
-    borderRadius: radius.pill,
-  },
   mineNote: {
     padding: spacing.md,
     backgroundColor: colors.dough,

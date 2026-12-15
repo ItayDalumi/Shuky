@@ -13,13 +13,13 @@ const preorder: Listing = { ...initialListings[0], id: 'p1', availability: 'preo
 const seller = sellers.find((s) => s.id === ready.sellerId)!;
 
 describe('ProductCard', () => {
-  it('shows title, price, freshness, baker and level', async () => {
+  it('shows title, price, freshness and baker (levels are paused)', async () => {
     const onPress = jest.fn();
     await render(<ProductCard listing={ready} seller={seller} onPress={onPress} />);
     expect(screen.getByText(ready.title)).toBeOnTheScreen();
     expect(screen.getByText(`₪${ready.price}`)).toBeOnTheScreen();
     expect(screen.getByText('נאפה היום')).toBeOnTheScreen();
-    expect(screen.getByText(`רמה ${seller.level}`)).toBeOnTheScreen();
+    expect(screen.queryByText(`רמה ${seller.level}`)).toBeNull();
     expect(screen.getByText(new RegExp(seller.name.split(' ')[0]))).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: new RegExp(ready.title) }));

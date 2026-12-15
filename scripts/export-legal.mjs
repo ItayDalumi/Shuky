@@ -14,7 +14,7 @@ mkdirSync(out, { recursive: true });
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const style = `
-  :root { --tomato:#E85D3F; --ink:#2C2C2A; --muted:#7A766E; --line:#EDE3D3; --cream:#FFF8EE; --honey-light:#FCE7B8; }
+  :root { --tomato:#B8571F; --ink:#3A2A22; --muted:#716153; --line:#EADBC4; --cream:#F8F0E3; --honey-light:#FCEBC2; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--cream); color:var(--ink); font-family:'Rubik',system-ui,sans-serif; line-height:1.65; }
   main { max-width:720px; margin:0 auto; padding:32px 20px 64px; }

@@ -19,8 +19,11 @@ import {
   currentUser as demoUser,
   initialListings,
   initialNotifications,
+  demoStoreSlugs,
   initialAdminReports,
+  initialMyStore,
   initialTrades,
+  makeInitialOrders,
   sellers as demoSellers,
 } from '@/data/mock';
 import type {
@@ -30,12 +33,19 @@ import type {
   CurrentUser,
   Listing,
   ModerationAction,
+  MyStore,
+  NewOrderInput,
   NotificationPrefs,
+  Order,
+  OrderStatus,
+  PlacedOrder,
+  PublicStore,
   ReportReason,
   Seller,
   Trade,
 } from '@/data/types';
 import * as api from '@/lib/api';
+import { daysFromToday } from '@/lib/format';
 import { getLevelInfo, XP_PER_TRADE } from '@/lib/levels';
 import { isNetworkError } from '@/lib/net';
 import { getRegisteredToken, setRegisteredToken, showLocalNotification } from '@/lib/push';
@@ -109,6 +119,16 @@ type AppStore = {
   blockUser: (userId: string) => Promise<void>;
   unblockUser: (userId: string) => Promise<void>;
 
+  // Order link (the baker's public store page and the orders it brings in)
+  myStore: MyStore;
+  saveMyStore: (slug: string, note: string) => Promise<string>;
+  orders: Order[];
+  refreshOrders: () => Promise<void>;
+  updateOrder: (orderId: string, patch: { paid?: boolean; status?: OrderStatus }) => Promise<void>;
+  /** Public store page data (works signed out); null = no such store */
+  loadPublicStore: (slug: string) => Promise<PublicStore | null>;
+  placeOrder: (slug: string, input: NewOrderInput) => Promise<PlacedOrder>;
+
   // Moderation (the operator only; demo mode shows sample reports)
   isAdmin: boolean;
   adminReports: AdminReport[];
@@ -168,6 +188,8 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [isAdmin, setIsAdmin] = useState(!live);
   const [adminReports, setAdminReports] = useState<AdminReport[]>(live ? [] : initialAdminReports);
+  const [myStore, setMyStore] = useState<MyStore>(live ? { slug: null, note: null } : initialMyStore);
+  const [orders, setOrders] = useState<Order[]>(live ? [] : makeInitialOrders);
 
   // Latest user / trades, for async callbacks (demo timers, reloads).
   const userRef = useRef(user);
@@ -223,6 +245,8 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       api.fetchNotifications().then(setNotifications).catch(() => {});
       api.fetchBlocks().then(setBlockedUsers).catch(() => {});
       api.amIAdmin().then(setIsAdmin).catch(() => {});
+      api.fetchMyStore().then(setMyStore).catch(() => {});
+      api.fetchMyOrders(daysFromToday(-7)).then(setOrders).catch(() => {});
       return 'ready';
     },
     [refreshFeed],
@@ -253,6 +277,8 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
         setBlockedUsers([]);
         setIsAdmin(false);
         setAdminReports([]);
+        setMyStore({ slug: null, note: null });
+        setOrders([]);
         setAuthStatus('signedOut');
         return;
       }
@@ -609,6 +635,103 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
   );
 
   // ---------------------------------------------------------------------------
+  // Order link
+  // ---------------------------------------------------------------------------
+  const saveMyStoreFn = useCallback(
+    async (slug: string, note: string) => {
+      if (live) {
+        const saved = await api.saveMyStore(slug, note);
+        setMyStore({ slug: saved, note: note.trim() || null });
+        return saved;
+      }
+      const clean = slug.trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(clean)) throw new Error('invalid store link');
+      if (demoStoreSlugs[clean]) throw new Error('store link taken');
+      setMyStore({ slug: clean, note: note.trim() || null });
+      return clean;
+    },
+    [live],
+  );
+
+  const refreshOrders = useCallback(async () => {
+    if (live) setOrders(await api.fetchMyOrders(daysFromToday(-7)));
+  }, [live]);
+
+  const updateOrderFn = useCallback(
+    async (orderId: string, patch: { paid?: boolean; status?: OrderStatus }) => {
+      // Optimistic: the toggle flips at once; roll back if the server says no.
+      const before = orders;
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...patch } : o)));
+      if (!live) return;
+      try {
+        await api.updateOrder(orderId, patch);
+      } catch (e) {
+        setOrders(before);
+        throw e;
+      }
+    },
+    [live, orders],
+  );
+
+  const loadPublicStore = useCallback(
+    async (slug: string): Promise<PublicStore | null> => {
+      if (live) return api.fetchStore(slug);
+      const clean = slug.toLowerCase();
+      const sellerId = clean === myStore.slug ? userRef.current.id : demoStoreSlugs[clean];
+      if (!sellerId) return null;
+      const seller = sellerId === userRef.current.id ? null : sellers.find((s) => s.id === sellerId);
+      return {
+        slug: clean,
+        name: seller?.name ?? userRef.current.name,
+        community: userRef.current.community,
+        note: sellerId === userRef.current.id ? myStore.note : null,
+        listings: listings.filter((l) => l.sellerId === sellerId),
+      };
+    },
+    [live, myStore, sellers, listings],
+  );
+
+  const placeOrderFn = useCallback(
+    async (slug: string, input: NewOrderInput): Promise<PlacedOrder> => {
+      if (live) {
+        const placed = await api.placeOrder(slug, input);
+        return placed;
+      }
+      const store = await loadPublicStore(slug);
+      if (!store) throw new Error('store not found');
+      const items = input.items.map((i) => {
+        const l = store.listings.find((x) => x.id === i.listingId);
+        if (!l) throw new Error('item not available');
+        return { listingId: l.id, title: l.title, unit: l.unit ?? null, unitPrice: l.price, quantity: i.quantity };
+      });
+      const total = items.reduce((n, i) => n + i.unitPrice * i.quantity, 0);
+      const order: Order = {
+        id: `o-${Date.now()}`,
+        buyerName: input.name.trim(),
+        buyerPhone: input.phone,
+        pickupDate: input.pickupDate,
+        pickupTime: input.pickupTime,
+        note: input.note?.trim() || null,
+        total,
+        paid: false,
+        status: 'new',
+        createdAt: new Date().toISOString(),
+        items,
+      };
+      // Demo: orders to my own store land in my orders tab, like a real one would.
+      if (slug.toLowerCase() === myStore.slug) setOrders((prev) => [...prev, order]);
+      const seller = sellers.find((s) => s.id === demoStoreSlugs[slug.toLowerCase()]);
+      return {
+        orderId: order.id,
+        total,
+        sellerName: store.name,
+        sellerPhone: seller?.whatsapp ?? userRef.current.phone,
+      };
+    },
+    [live, loadPublicStore, myStore.slug, sellers],
+  );
+
+  // ---------------------------------------------------------------------------
   // Moderation
   // ---------------------------------------------------------------------------
   const refreshAdminReports = useCallback(async () => {
@@ -741,6 +864,13 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       reportListing,
       blockedUsers,
       refreshBlocks,
+      myStore,
+      saveMyStore: saveMyStoreFn,
+      orders,
+      refreshOrders,
+      updateOrder: updateOrderFn,
+      loadPublicStore,
+      placeOrder: placeOrderFn,
       isAdmin,
       adminReports,
       refreshAdminReports,
@@ -798,6 +928,13 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
     refreshBlocks,
     blockUser,
     unblockUser,
+    myStore,
+    saveMyStoreFn,
+    orders,
+    refreshOrders,
+    updateOrderFn,
+    loadPublicStore,
+    placeOrderFn,
     isAdmin,
     adminReports,
     refreshAdminReports,

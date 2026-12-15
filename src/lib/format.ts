@@ -129,3 +129,41 @@ export function parseQuantity(unit: string | undefined): string {
   if (unit.includes('יחידה אחת')) return '1';
   return unit.match(/\d+/)?.[0] ?? '';
 }
+
+/** "2026-12-15" for today + n days, in local time */
+export function daysFromToday(n: number, from: Date = new Date()): string {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + n);
+  const pad = (x: number) => String(x).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+
+/** Days from today to a "2026-12-15" date (negative = past). */
+export function daysUntil(date: string, now: Date = new Date()): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const target = new Date(y, m - 1, d).getTime();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.round((target - today) / 86_400_000);
+}
+
+/** "היום" / "מחר" / "יום שישי" for a "2026-12-15" date */
+export function dayName(date: string, now: Date = new Date()): string {
+  const diff = daysUntil(date, now);
+  if (diff === 0) return 'היום';
+  if (diff === 1) return 'מחר';
+  if (diff === -1) return 'אתמול';
+  const [y, m, d] = date.split('-').map(Number);
+  return `יום ${WEEKDAYS[new Date(y, m - 1, d).getDay()]}`;
+}
+
+/** "15/12" */
+export function shortDate(date: string): string {
+  const [, m, d] = date.split('-');
+  return `${Number(d)}/${Number(m)}`;
+}
+
+/** "היום · 15/12" */
+export function pickupDayLabel(date: string, now: Date = new Date()): string {
+  return `${dayName(date, now)} · ${shortDate(date)}`;
+}

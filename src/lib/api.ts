@@ -3,6 +3,12 @@
  * Every function here assumes isSupabaseConfigured === true.
  */
 import type {
+  MyStore,
+  NewOrderInput,
+  Order,
+  OrderStatus,
+  PlacedOrder,
+  PublicStore,
   AdminReport,
   AppNotification,
   BlockedUser,
@@ -222,6 +228,133 @@ export async function fetchFeed(): Promise<{ listings: Listing[]; sellers: Selle
     };
   });
   return { listings, sellers: [...sellers.values()] };
+}
+
+// ---------------------------------------------------------------------------
+// Order link: public store page + orders
+// ---------------------------------------------------------------------------
+type StoreRow = {
+  slug: string;
+  name: string;
+  community: string;
+  note: string | null;
+  listings: Omit<FeedRow, 'seller_id' | 'seller_name' | 'seller_level' | 'seller_trades' | 'seller_rating' | 'distance_meters'>[];
+};
+
+/** A baker's public store page. Works signed out. null = no such store (or it's closed). */
+export async function fetchStore(slug: string): Promise<PublicStore | null> {
+  const { data, error } = await requireSupabase().rpc('get_store', { p_slug: slug });
+  if (error) throw error;
+  if (!data) return null;
+  const store = data as StoreRow;
+  const photoUrls = await signPhotoUrls([
+    ...new Set(store.listings.map((r) => r.photo_path).filter((p): p is string => !!p)),
+  ]);
+  return {
+    slug: store.slug,
+    name: store.name,
+    community: store.community,
+    note: store.note,
+    listings: store.listings.map((r) => ({
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      price: r.price,
+      unit: r.unit ?? undefined,
+      description: r.description,
+      availability: r.availability,
+      bakedAt: r.baked_at ? dateToIso(r.baked_at) : undefined,
+      noticeDays: r.notice_days ?? undefined,
+      dietary: r.dietary,
+      sellerId: '',
+      photoUri: r.photo_path ? photoUrls.get(r.photo_path) : undefined,
+      photoPath: r.photo_path ?? undefined,
+      createdAt: r.created_at,
+    })),
+  };
+}
+
+/** Places an order from the store page (no account needed). */
+export async function placeOrder(slug: string, input: NewOrderInput): Promise<PlacedOrder> {
+  const { data, error } = await requireSupabase().rpc('place_order', {
+    p_slug: slug,
+    p_items: input.items.map((i) => ({ listing_id: i.listingId, quantity: i.quantity })),
+    p_pickup_date: input.pickupDate,
+    p_pickup_time: input.pickupTime,
+    p_name: input.name.trim(),
+    p_phone: toIntlDigitsIL(input.phone),
+    p_note: input.note?.trim() || null,
+  });
+  if (error) throw error;
+  const r = data as { order_id: string; total: number; seller_name: string; seller_phone: string | null };
+  return {
+    orderId: r.order_id,
+    total: r.total,
+    sellerName: r.seller_name,
+    sellerPhone: r.seller_phone ? toLocalIL(r.seller_phone) : null,
+  };
+}
+
+export async function fetchMyStore(): Promise<MyStore> {
+  const { data, error } = await requireSupabase().rpc('get_my_store');
+  if (error) throw error;
+  const row = ((data ?? []) as { slug: string | null; store_note: string | null }[])[0];
+  return { slug: row?.slug ?? null, note: row?.store_note ?? null };
+}
+
+export async function saveMyStore(slug: string, note: string): Promise<string> {
+  const { data, error } = await requireSupabase().rpc('set_my_store', { p_slug: slug, p_note: note });
+  if (error) throw error;
+  return data as string;
+}
+
+type OrderRow = {
+  id: string;
+  buyer_name: string;
+  buyer_phone: string;
+  pickup_date: string;
+  pickup_time: string;
+  note: string | null;
+  total: number;
+  paid: boolean;
+  status: OrderStatus;
+  created_at: string;
+  order_items: { listing_id: string | null; title: string; unit: string | null; unit_price: number; quantity: number }[];
+};
+
+/** The baker's orders, from a week ago on, by pickup day and time. */
+export async function fetchMyOrders(fromDate: string): Promise<Order[]> {
+  const { data, error } = await requireSupabase()
+    .from('orders')
+    .select('id, buyer_name, buyer_phone, pickup_date, pickup_time, note, total, paid, status, created_at, order_items(listing_id, title, unit, unit_price, quantity)')
+    .gte('pickup_date', fromDate)
+    .order('pickup_date')
+    .order('pickup_time');
+  if (error) throw error;
+  return ((data ?? []) as OrderRow[]).map((r) => ({
+    id: r.id,
+    buyerName: r.buyer_name,
+    buyerPhone: toLocalIL(r.buyer_phone),
+    pickupDate: r.pickup_date,
+    pickupTime: r.pickup_time.slice(0, 5),
+    note: r.note,
+    total: r.total,
+    paid: r.paid,
+    status: r.status,
+    createdAt: r.created_at,
+    items: r.order_items.map((i) => ({
+      listingId: i.listing_id,
+      title: i.title,
+      unit: i.unit,
+      unitPrice: i.unit_price,
+      quantity: i.quantity,
+    })),
+  }));
+}
+
+export async function updateOrder(orderId: string, patch: { paid?: boolean; status?: OrderStatus }) {
+  const { error } = await requireSupabase().from('orders').update(patch).eq('id', orderId);
+  if (error) throw error;
 }
 
 export type NewPhoto = { base64: string; mimeType: string };
@@ -620,6 +753,16 @@ function friendlyMessage(error: unknown): string {
   if (/too many contacts/i.test(message)) return 'פנית להרבה מוכרים היום. נסו שוב מחר.';
   if (/too many reports/i.test(message)) return 'שלחת הרבה דיווחים היום. נבדוק אותם בהקדם.';
   if (/not available/i.test(message)) return 'המאפה או המשתמש כבר לא זמינים.';
+  if (/store link taken/i.test(message)) return 'הלינק הזה כבר תפוס. נסו שם אחר.';
+  if (/invalid store link/i.test(message)) return 'לינק יכול להכיל רק אותיות באנגלית, ספרות ומקף (3-30 תווים).';
+  if (/store not found/i.test(message)) return 'החנות לא נמצאה או שהיא סגורה כרגע.';
+  if (/item not available/i.test(message)) return 'אחד המאפים כבר לא זמין. רעננו את הדף ונסו שוב.';
+  if (/pickup too soon/i.test(message)) return 'חלק מהמאפים צריכים הזמנה מראש. בחרו יום איסוף מאוחר יותר.';
+  if (/ready items pickup/i.test(message)) return 'מאפים מוכנים אפשר לאסוף עד יומיים מהיום.';
+  if (/invalid pickup/i.test(message)) return 'בחרו יום ושעת איסוף.';
+  if (/invalid phone/i.test(message)) return 'מספר הטלפון לא תקין. צריך מספר נייד ישראלי.';
+  if (/invalid name/i.test(message)) return 'כתבו שם (2-40 תווים).';
+  if (/too many orders/i.test(message)) return 'נשלחו הרבה הזמנות מהמכשיר הזה. נסו שוב מאוחר יותר.';
   if (/account suspended/i.test(message)) return 'החשבון הושעה בעקבות דיווחים. לבירור כתבו לנו מעמוד בטיחות ועזרה.';
   if (/hidden by moderation/i.test(message)) return 'המאפה הוסתר בעקבות דיווחים ולא ניתן להציג אותו שוב.';
   if (/not allowed/i.test(message)) return 'אין לך הרשאה לפעולה הזו.';
