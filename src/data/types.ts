@@ -58,6 +58,7 @@ export type CurrentUser = {
 };
 
 export type NotificationKind =
+  | 'order'
   | 'tradeConfirm'
   | 'tradeCompleted'
   | 'newListing'
@@ -133,3 +134,60 @@ export type AdminReport = {
 export type ModerationAction = 'hide' | 'restore' | 'dismiss' | 'suspend';
 
 export type BlockedUser = { id: string; name: string };
+
+/** A baker's public store page (opens without signing in). */
+export type PublicStore = {
+  slug: string;
+  name: string;
+  community: string;
+  note: string | null;
+  listings: Listing[];
+};
+
+export type OrderItem = {
+  listingId: string | null;
+  title: string;
+  unit: string | null;
+  unitPrice: number;
+  quantity: number;
+};
+
+export type OrderStatus = 'new' | 'done' | 'cancelled';
+
+/** An order the baker received from the store page. */
+export type Order = {
+  id: string;
+  buyerName: string;
+  /** Local format, 050-123-4567 */
+  buyerPhone: string;
+  /** "2026-12-16" */
+  pickupDate: string;
+  /** "17:30" */
+  pickupTime: string;
+  note: string | null;
+  total: number;
+  paid: boolean;
+  status: OrderStatus;
+  createdAt: string;
+  items: OrderItem[];
+};
+
+export type NewOrderInput = {
+  items: { listingId: string; quantity: number }[];
+  pickupDate: string;
+  pickupTime: string;
+  name: string;
+  phone: string;
+  note?: string;
+};
+
+export type PlacedOrder = {
+  orderId: string;
+  total: number;
+  sellerName: string;
+  /** Local format, for the optional WhatsApp follow-up */
+  sellerPhone: string | null;
+};
+
+/** The signed-in baker's store link settings. */
+export type MyStore = { slug: string | null; note: string | null };

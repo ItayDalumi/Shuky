@@ -2,7 +2,7 @@
  * Static mock data for Phase 1 (no backend yet).
  * Phase 2 replaces this with Supabase tables: profiles, listings, trades, ratings.
  */
-import type { AdminReport, AppNotification, CurrentUser, Listing, Seller, Trade } from './types';
+import type { AdminReport, AppNotification, CurrentUser, Listing, MyStore, Order, Seller, Trade } from './types';
 
 /** ISO date `days` days before now, so "נאפה היום" stays true whenever the app runs. */
 function daysBefore(days: number): string {
@@ -323,3 +323,65 @@ export const initialAdminReports: AdminReport[] = [
     openOnTarget: 0,
   },
 ];
+
+/** Demo only: the signed-in baker's store link. */
+export const initialMyStore: MyStore = { slug: 'itai', note: 'איסוף מהבית ברחוב הדקל. אפשר לתאם שעה בוואטסאפ.' };
+
+/** Demo only: public store links of the sample bakers. */
+export const demoStoreSlugs: Record<string, string> = { dana: 's1', yossi: 's2', michal: 's3', ronit: 's4', amit: 's5' };
+
+function dateIn(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Demo only: orders the signed-in baker received from their store page. */
+export function makeInitialOrders(): Order[] {
+  const created = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3600_000).toISOString();
+  return [
+    {
+      id: 'o1',
+      buyerName: 'נועה לוי',
+      buyerPhone: '052-765-4321',
+      pickupDate: dateIn(0),
+      pickupTime: '17:30',
+      note: 'בלי אגוזים בבקשה',
+      total: 90,
+      paid: true,
+      status: 'new',
+      createdAt: created(20),
+      items: [{ listingId: 'm1', title: 'עוגת שמרים שוקולד', unit: 'עוגה שלמה', unitPrice: 45, quantity: 2 }],
+    },
+    {
+      id: 'o2',
+      buyerName: 'יואב כהן',
+      buyerPhone: '054-111-2222',
+      pickupDate: dateIn(0),
+      pickupTime: '18:00',
+      note: null,
+      total: 45,
+      paid: false,
+      status: 'new',
+      createdAt: created(5),
+      items: [{ listingId: 'm1', title: 'עוגת שמרים שוקולד', unit: 'עוגה שלמה', unitPrice: 45, quantity: 1 }],
+    },
+    {
+      id: 'o3',
+      buyerName: 'שירה אבני',
+      buyerPhone: '050-333-4444',
+      pickupDate: dateIn(1),
+      pickupTime: '10:00',
+      note: 'ליום הולדת, אפשר לכתוב "מזל טוב תמר"?',
+      total: 130,
+      paid: false,
+      status: 'new',
+      createdAt: created(2),
+      items: [
+        { listingId: 'm3', title: 'טארט לימון', unit: 'טארט 22 ס״מ', unitPrice: 85, quantity: 1 },
+        { listingId: 'm1', title: 'עוגת שמרים שוקולד', unit: 'עוגה שלמה', unitPrice: 45, quantity: 1 },
+      ],
+    },
+  ];
+}
