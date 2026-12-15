@@ -60,8 +60,8 @@ so new users enter one on the name screen (it isn't verified).
 1. Create a project at [supabase.com](https://supabase.com) (region: Frankfurt is closest to Israel).
 2. **SQL Editor** → run each file in `supabase/migrations/` **in order** (paste → **Run**):
    `20261121120000_init.sql`, `20261122090000_email_auth.sql`, `20261122140000_phase3.sql`,
-   `20261123090000_push.sql`, `20261124090000_security.sql`, `20261125090000_compliance.sql`, `20261126090000_profile_rpc.sql`, `20261127090000_moderation.sql`, then
-   `20261127100000_keepalive.sql`.
+   `20261123090000_push.sql`, `20261124090000_security.sql`, `20261125090000_compliance.sql`, `20261126090000_profile_rpc.sql`, `20261127090000_moderation.sql`,
+   `20261127100000_keepalive.sql`, then `20261215090000_orders.sql`.
    This creates the tables, the security rules (RLS), the feed / trade / rating / notification
    functions and the `listing-photos` bucket.
 3. **Email code** (free; the Email provider is on by default):
@@ -93,7 +93,7 @@ In demo mode the phone shows a local notification when a demo trade completes.
 ## Security
 
 Enforced in the database (RLS, column grants, `SECURITY DEFINER` functions), not just in the app.
-`supabase/tests` holds 108 checks; run them with `npm run test:db` (CI runs them on every push).
+`supabase/tests` holds 132 checks; run them with `npm run test:db` (CI runs them on every push).
 
 - **Privacy:** locations are rounded on the phone, snapped to ~100 m and never readable by others;
   the feed shows a rounded distance only. Phone numbers can't be read in bulk: the WhatsApp number
@@ -215,9 +215,9 @@ Logo: a layered cake slice with a cherry on top, cream and honey on cherry red. 
 monochrome, splash, favicon). An alternative (a house made of cake) is in `docs/brand/`.
 
 Direction: a neighborhood bakery on a Friday morning. Tokens live in `src/theme/tokens.ts`:
-cherry (brand / primary, the logo's red), crust (golden-brown: "fresh from the oven", bakers,
+cherry (primary: terracotta `#B8571F`), crust (golden-brown: "fresh from the oven", bakers,
 location), honey (XP, levels, ratings), sage (success only: completed trades, WhatsApp), cream
-background (never pure white), dough (banners, placeholders), cocoa `ink` text, white cards,
+background `#F8F0E3` (never pure white), dough (banners, placeholders), cocoa `ink` text, white cards,
 1px `line` borders, radius 16–20, pill chips, no heavy shadows. Fonts: Fredoka for headings,
 prices and the logo (rounded, supports Hebrew); Rubik (400/500/600/700) for reading text.
 
@@ -252,6 +252,35 @@ Icons are [Lucide](https://lucide.dev) (`lucide-react-native`), the same line st
   product page, the seller confirms (from the notification or "העסקאות שלי"), and only then does
   `confirm_trade()` give each side +20 XP, once. Either side can cancel a pending trade. After a
   completed trade each side can rate the other once (1–5 stars); the seller's average updates.
+
+## Order link (web)
+
+Bakers share one link (`<site>/<slug>`) in the neighborhood WhatsApp group. Buyers open it in any
+browser, with no app and no sign-up: they pick items and quantities, a pickup day and time, and leave
+only a name and phone at the end. The baker gets a push and sees orders per day in **הזמנות**, with
+"how much to bake", paid / not paid and done / cancelled.
+
+- Database: `20261215090000_orders.sql`. `get_store(slug)` and `place_order(...)` are callable
+  signed out. Limits: 10 orders an hour per device (IP), 3 a day per phone per store, 100 a day
+  per store. Pre-orders respect their notice days; ready-now items are picked up within 2 days.
+  Buyer details are visible to that baker only, and orders are purged 90 days after pickup.
+- App: `src/app/[slug].tsx` (store page), tabs **הזמנות / מוצרים / הלינק שלי / הגדרות**.
+  Points, levels and the two-sided deal confirmation are hidden while the order link is piloted.
+- Store links are latin letters, digits and dashes (3-30). App words like `settings` are reserved.
+
+### Publishing the web app (Cloudflare Pages, free)
+
+1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → choose this repository.
+2. Build settings: framework preset **None**, build command `npx expo export --platform web`,
+   output directory `dist`.
+3. Environment variables (Production): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+   (the same as `.env`), `EXPO_PUBLIC_STORE_BASE_URL` (e.g. `https://shuky.pages.dev`) and
+   `NODE_VERSION` = `22`.
+4. Save and deploy. Every push to `main` redeploys. Cloudflare serves `index.html` for unknown
+   paths, so `https://shuky.pages.dev/michal` opens the store page.
+
+The same site is also the baker's dashboard (sign in at `/`), so a pilot needs no app store.
+Link previews in WhatsApp use `public/og-image.png`.
 
 ## Releasing (EAS)
 

@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFF8EE",
+    "backgroundColor": "#F8F0E3",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.itaydalumi.shuky"
@@ -28,8 +28,8 @@
       "name": "שוקי",
       "shortName": "שוקי",
       "description": "מה שנאפה בשכונה שלך – עוגות, עוגיות ומאפים ביתיים מהשכנים",
-      "themeColor": "#E85D3F",
-      "backgroundColor": "#FFF8EE"
+      "themeColor": "#B8571F",
+      "backgroundColor": "#F8F0E3"
     },
     "extra": {
       "supportsRTL": true,
@@ -44,7 +44,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#FFF8EE"
+          "backgroundColor": "#F8F0E3"
         }
       ],
       [
@@ -71,7 +71,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#E85D3F",
+          "color": "#B8571F",
           "defaultChannel": "default"
         }
       ]

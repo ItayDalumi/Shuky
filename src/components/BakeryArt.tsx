@@ -171,7 +171,7 @@ function CupcakeArt() {
   );
 }
 
-export function BakeryArt({ category, size = 96, background = '#FFF8EE' }: BakeryArtProps) {
+export function BakeryArt({ category, size = 96, background = '#F8F0E3' }: BakeryArtProps) {
   return (
     <View
       style={{ width: size, height: size }}

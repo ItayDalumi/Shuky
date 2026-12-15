@@ -4,13 +4,12 @@
  */
 
 export const colors = {
-  /** The logo's red. Large brand text and the app icon only (3.7:1 on white: too light for small text). */
-  brand: '#E05A3E',
-  /** Primary: buttons, links, prices, active states. A deeper cherry so white text on it and
-   *  cherry text on cream pass WCAG AA (4.5:1). */
-  cherry: '#C6462C',
-  cherryDark: '#AE3E27',
-  cherryLight: '#FCE3DA',
+  /** Brand wordmark ("שוקי") */
+  brand: '#B8571F',
+  /** Primary (terracotta): buttons, links, prices, active states. White on it: 4.75:1. */
+  cherry: '#B8571F',
+  cherryDark: '#8A3F14',
+  cherryLight: '#F6E0D0',
 
   /** Fresh from the oven: "ready now", location, bakers. Golden crust brown. */
   crust: '#B8692A',
@@ -28,16 +27,16 @@ export const colors = {
   sageLight: '#E2EFE2',
 
   /** App background: warm flour. Never use pure white for backgrounds. */
-  cream: '#FFF8EE',
+  cream: '#F8F0E3',
   /** A deeper dough tone for banners and image placeholders */
-  dough: '#F8EAD6',
+  dough: '#F1E2CC',
   /** Cards and inputs only */
   white: '#FFFFFF',
 
   /** Text: dark cocoa instead of grey-black */
   ink: '#3A2A22',
-  muted: '#776759',
-  line: '#EEDFCB',
+  muted: '#716153',
+  line: '#EADBC4',
 } as const;
 
 export type ColorName = keyof typeof colors;
