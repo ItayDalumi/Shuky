@@ -268,16 +268,19 @@ only a name and phone at the end. The baker gets a push and sees orders per day 
   Points, levels and the two-sided deal confirmation are hidden while the order link is piloted.
 - Store links are latin letters, digits and dashes (3-30). App words like `settings` are reserved.
 
-### Publishing the web app (Cloudflare Pages, free)
+### Publishing the web app (Cloudflare, free)
 
-1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → choose this repository.
-2. Build settings: framework preset **None**, build command `npx expo export --platform web`,
-   output directory `dist`.
-3. Environment variables (Production): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`
-   (the same as `.env`), `EXPO_PUBLIC_STORE_BASE_URL` (e.g. `https://shuky.pages.dev`) and
-   `NODE_VERSION` = `22`.
-4. Save and deploy. Every push to `main` redeploys. Cloudflare serves `index.html` for unknown
-   paths, so `https://shuky.pages.dev/michal` opens the store page.
+The site is a static export served by Cloudflare Workers static assets. `wrangler.jsonc` points it at
+`./dist` and turns on single-page-application fallback, so unknown paths like `/michal` serve
+`index.html` and open the store page.
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository** → GitHub → this repo.
+2. Project name `shuky`. Build command `npx expo export --platform web`. Deploy command
+   `npx wrangler deploy` (the default).
+3. Build variables: `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the same as
+   `.env`; both are public by design), and `NODE_VERSION` = `22`.
+4. Deploy. The site is at `https://shuky.<your-subdomain>.workers.dev`, and every push to `main`
+   redeploys. Store links use the site's own address.
 
 The same site is also the baker's dashboard (sign in at `/`), so a pilot needs no app store.
 Link previews in WhatsApp use `public/og-image.png`.
