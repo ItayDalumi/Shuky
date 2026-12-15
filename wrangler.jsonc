@@ -1,0 +1,11 @@
+// Cloudflare (Workers static assets) hosting for the web app: the public store pages and the
+// baker's dashboard. Build first with `npx expo export --platform web` (writes ./dist).
+{
+  "name": "shuky",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths like /michal get index.html, so store links open the right page.
+    "not_found_handling": "single-page-application"
+  }
+}
