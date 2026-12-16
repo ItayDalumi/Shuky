@@ -52,6 +52,32 @@ Suggested video arc (30–45 seconds, vertical 9:16 for WhatsApp Status, Reels a
 the chaos of WhatsApp messages → one link shared in the group → a neighbour orders in 3 taps → the baker's
 calm, organised order list with "כמה לאפות" → CTA.
 
+## Must-have segment: "how it works" (before → after)
+
+A short segment that explains the solution **without ever saying "הבעיה" or "הכאב"**. The viewer gets it from
+the contrast between today's mess and the order Shuky brings. Show each line on screen (or as voice-over) for
+3–4 seconds, about 14 seconds in all. Use this exact text:
+
+1. "הזמנות בהודעות פרטיות, בתגובות בקבוצה, ב'אפשר עוד 2 חלות?'..."
+2. "עם שוקי שולחים לינק אחד לקבוצה."
+3. "השכנים מזמינים בקליק, בלי אפליקציה ובלי הרשמה."
+4. "ואת מקבלת רשימה מסודרת: כמה לאפות, מי שילם ומי אסף."
+
+Visuals:
+
+- **Line 1: the mess.** A crowded, chaotic WhatsApp-style chat: overlapping bubbles, private messages, group
+  replies, voice-note blobs, notification badges piling up, a bit of motion and noise. It's a generic chat look
+  made from scratch, not real WhatsApp branding or screenshots, with fictional names.
+- **Line 2 onward: a clean cut to calm.** The noise stops and the chat clears away (wipe, or the bubbles
+  collapse into a single link bubble). The background becomes Shuky's cream `#F8F0E3`, and there's one message
+  with the store link.
+- **Line 3:** the buyer store page in a phone frame: `01-store-menu.png`, then `02-store-cart.png`,
+  then `05-order-sent.png` (taps on + and on send).
+- **Line 4:** the baker's list, `06-baker-orders.png`. Highlight in turn the "כמה לאפות" card, the
+  "שולם" button, then "נאסף".
+
+The contrast does the explaining: busy, cramped and fast before; spacious, warm and steady after.
+
 ## Brand
 
 - **Colours** (from `src/theme/tokens.ts`):
