@@ -8,7 +8,7 @@
 
 export const OPERATOR_NAME = 'איתי דלומי';
 export const CONTACT_EMAIL = 'itaydalumi4@gmail.com';
-export const LAST_UPDATED = '15 בדצמבר 2026';
+export const LAST_UPDATED = '16 בדצמבר 2026';
 
 export type LegalBlock = { type: 'p'; text: string } | { type: 'list'; items: string[] };
 export type LegalSection = { title: string; blocks: LegalBlock[] };
@@ -70,6 +70,7 @@ export const PRIVACY: LegalDoc = {
         ),
         list(
           'אחרי ההזמנה מוצג לך מספר הוואטסאפ של האופה, אם תרצה/י לשלוח לו/ה גם הודעה.',
+          'פרטי ההזמנה נשלחים לאופה גם במייל (דרך Gmail של Google), כדי שההזמנה תגיע אליו/ה מיד.',
           'לצורך מניעת שימוש לרעה נשמרת לזמן קצר כתובת הרשת (IP) שממנה נשלחה ההזמנה, ונמחקת אחרי יממה.',
           'ההזמנה נמחקת אוטומטית 90 יום אחרי יום האיסוף. לבקשה למחוק אותה קודם: ' + CONTACT_EMAIL + '.',
         ),
@@ -95,6 +96,7 @@ export const PRIVACY: LegalDoc = {
         list(
           'Supabase: אחסון מסד הנתונים, התמונות וההתחברות (שרתים באיחוד האירופי).',
           'Expo: שליחת התראות לטלפון.',
+          'Google (Gmail): שליחת מייל לאופה על הזמנה חדשה.',
           'ספק שליחת מיילים: לשליחת קוד הכניסה.',
           'WhatsApp: רק כשבחרת לפתוח שיחה עם מוכר. מרגע זה חלה מדיניות הפרטיות של WhatsApp.',
         ),
