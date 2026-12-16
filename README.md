@@ -61,7 +61,7 @@ so new users enter one on the name screen (it isn't verified).
 2. **SQL Editor** → run each file in `supabase/migrations/` **in order** (paste → **Run**):
    `20261121120000_init.sql`, `20261122090000_email_auth.sql`, `20261122140000_phase3.sql`,
    `20261123090000_push.sql`, `20261124090000_security.sql`, `20261125090000_compliance.sql`, `20261126090000_profile_rpc.sql`, `20261127090000_moderation.sql`,
-   `20261127100000_keepalive.sql`, then `20261215090000_orders.sql`.
+   `20261127100000_keepalive.sql`, `20261215090000_orders.sql`, then `20261216090000_order_email.sql`.
    This creates the tables, the security rules (RLS), the feed / trade / rating / notification
    functions and the `listing-photos` bucket.
 3. **Email code** (free; the Email provider is on by default):
@@ -93,7 +93,7 @@ In demo mode the phone shows a local notification when a demo trade completes.
 ## Security
 
 Enforced in the database (RLS, column grants, `SECURITY DEFINER` functions), not just in the app.
-`supabase/tests` holds 132 checks; run them with `npm run test:db` (CI runs them on every push).
+`supabase/tests` holds 139 checks; run them with `npm run test:db` (CI runs them on every push).
 
 - **Privacy:** locations are rounded on the phone, snapped to ~100 m and never readable by others;
   the feed shows a rounded distance only. Phone numbers can't be read in bulk: the WhatsApp number
@@ -257,7 +257,7 @@ Icons are [Lucide](https://lucide.dev) (`lucide-react-native`), the same line st
 
 Bakers share one link (`<site>/<slug>`) in the neighborhood WhatsApp group. Buyers open it in any
 browser, with no app and no sign-up: they pick items and quantities, a pickup day and time, and leave
-only a name and phone at the end. The baker gets a push and sees orders per day in **הזמנות**, with
+only a name and phone at the end. The baker gets an email (and a push in the app) and sees orders per day in **הזמנות**, with
 "how much to bake", paid / not paid and done / cancelled.
 
 - Database: `20261215090000_orders.sql`. `get_store(slug)` and `place_order(...)` are callable
@@ -267,6 +267,33 @@ only a name and phone at the end. The baker gets a push and sees orders per day 
 - App: `src/app/[slug].tsx` (store page), tabs **הזמנות / מוצרים / הלינק שלי / הגדרות**.
   Points, levels and the two-sided deal confirmation are hidden while the order link is piloted.
 - Store links are latin letters, digits and dashes (3-30). App words like `settings` are reserved.
+
+### Email the baker on new orders (free)
+
+The web app has no push, so every new order is also emailed to the baker. After the order commits,
+the database posts it (`pg_net`) to a Google Apps Script web app, `scripts/order-email.gs`, which
+sends the email from your Gmail (free, about 100 a day). No domain or API key needed. It follows the
+baker's **הגדרות → הזמנות חדשות** switch, and a failed email never blocks an order.
+
+1. Make a secret: in a terminal, `openssl rand -hex 24 | pbcopy`.
+2. [script.google.com](https://script.google.com) → **New project** → name it `Shuky order email` →
+   replace the code with `scripts/order-email.gs` (`pbcopy < scripts/order-email.gs`, then Cmd+V).
+   Replace `PASTE-THE-SAME-SECRET-YOU-PUT-IN-SUPABASE` with your secret (Cmd+V). Save.
+3. Pick `testEmail` in the function menu → **Run** → allow the Gmail permission. A sample order email
+   arrives in your inbox.
+4. **Deploy → New deployment** → type **Web app**, Execute as **Me**, Who has access **Anyone** →
+   **Deploy**. Copy the **Web app URL** (`https://script.google.com/macros/s/…/exec`).
+5. Supabase **SQL Editor** (after running `20261216090000_order_email.sql`):
+   ```sql
+   insert into public.app_settings (key, value) values
+     ('order_email_url', 'PASTE-WEB-APP-URL'),
+     ('order_email_secret', 'PASTE-SECRET')
+   on conflict (key) do update set value = excluded.value;
+   ```
+6. Place an order on your own store link. The email should arrive within a minute.
+
+If you edit the script later: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**, so
+the same URL keeps working.
 
 ### Publishing the web app (Cloudflare, free)
 
